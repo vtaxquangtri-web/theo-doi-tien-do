@@ -48,6 +48,11 @@
   .notice{padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
   .notice.info{background:var(--blue-bg);color:var(--text);border:1px solid var(--line)}
   .notice.warn{background:var(--amber-bg);color:var(--text);border:1px solid var(--line)}
+  /* Ghi chú dài: thu gọn tối đa 3 dòng, bấm vào để hiện đầy đủ / thu lại */
+  .notice.fold{cursor:pointer}
+  .notice.fold:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .notice.fold .fold-text{min-width:0;overflow-wrap:anywhere}
+  .notice.fold[aria-expanded="false"] .fold-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
   .notice.err{background:var(--red-bg);color:var(--text);border:1px solid var(--line)}
   .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:16px}
   .kpi{background:var(--card);border-radius:12px;padding:14px 16px;border:1px solid var(--line);border-top:4px solid var(--gray);cursor:pointer;text-align:left;font-family:inherit;color:var(--text);transition:transform .1s,box-shadow .1s}
@@ -126,6 +131,13 @@
     .toolbar select{flex:1 1 100%}
     .toolbar .btn.light{flex:1 1 100%;justify-content:center}
     .panel{padding:14px 12px}
+    /* Danh sách quá hạn / sắp đến hạn: thẻ tag nằm ở dòng đầu, nội dung chiếm hết chiều ngang */
+    .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+    .item>div:last-child{display:contents}
+    .item .tag{grid-column:2;grid-row:1;min-width:0;font-size:12.5px;padding:3px 9px;border-radius:999px;white-space:nowrap}
+    .item .so{grid-column:1;grid-row:1;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}
+    .item .so .chip{margin-left:0}
+    .item .ty,.item .meta{grid-column:1 / -1;margin-top:0;overflow-wrap:anywhere}
     table.rt, table.rt tbody, table.rt tr, table.rt td{display:block;width:100%}
     table.rt thead{display:none}
     table.rt tbody{display:flex;flex-direction:column;gap:10px}
@@ -435,8 +447,17 @@ function renderNotices(){
   if (ERRORS.length) n.push(`<div class="notice err"><span><b>Chưa đọc được một số nhóm nhiệm vụ từ Google Sheet:</b><br>${ERRORS.map(esc).join("<br>")}<br>Đề nghị kiểm tra: bảng tính đã chia sẻ ở chế độ “Bất kỳ ai có đường liên kết đều có thể xem”, tên trang tính trong phần cấu hình trùng với tên tab, máy đang có kết nối Internet.</span></div>`);
   if (DATA && DATA.datesLost.length) n.push(`<div class="notice warn">Các cột ngày của ${DATA.datesLost.map(g => `<b>${esc(g.name)}</b>`).join(", ")} bị trống khi đọc. Đề nghị điền mã <b>gid</b> của trang tính tương ứng trong phần cấu hình tệp index.html.</div>`);
   const bad = DATA ? DATA.rows.filter(r => r.hanLoi) : [];
-  if (bad.length) n.push(`<div class="notice warn">Có ${bad.length} nhiệm vụ ghi hạn xử lý không đọc được ngày cụ thể, đang xếp vào nhóm “Chưa xác định hạn”: ${bad.map(r => `<b>${esc(r.so)}</b> (“${esc(r.hanRaw)}”)`).join("; ")}.</div>`);
+  if (bad.length) n.push(`<div class="notice warn fold" role="button" tabindex="0" aria-expanded="false" title="Bấm để xem đầy đủ"><div class="fold-text">Có ${bad.length} nhiệm vụ ghi hạn xử lý không đọc được ngày cụ thể, đang xếp vào nhóm “Chưa xác định hạn”: ${bad.map(r => `<b>${esc(r.so)}</b> (“${esc(r.hanRaw)}”)`).join("; ")}.</div></div>`);
   $("notices").innerHTML = n.join("");
+  $("notices").querySelectorAll(".fold").forEach(el => {
+    const toggle = () => {
+      const open = el.getAttribute("aria-expanded") !== "true";
+      el.setAttribute("aria-expanded", open);
+      el.title = open ? "Bấm để thu gọn" : "Bấm để xem đầy đủ";
+    };
+    el.onclick = () => { if (!String(getSelection())) toggle(); };   // đang bôi đen để sao chép thì không thu gọn
+    el.onkeydown = e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); toggle(); } };
+  });
 }
 
 function fillSelect(id, values, label){
